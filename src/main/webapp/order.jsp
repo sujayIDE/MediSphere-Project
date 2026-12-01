@@ -1,131 +1,490 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+
 <%@ page import="com.dao.OrderDao, com.entity.Order, com.db.DBConnect, com.entity.User, java.util.*" %>
+
+
 <%
-    User user = (User) session.getAttribute("userObj");
-    if (user == null) {
-        response.sendRedirect("user_login.jsp");
-        return;
-    }
 
-    OrderDao orderDao = new OrderDao(DBConnect.getConn());
-    List<Order> orders = orderDao.getOrdersByUserId(user.getId());
+User user=(User)session.getAttribute("userObj");
 
-    Integer cancelledOrderId = (Integer) session.getAttribute("canceledOrderId");
-    if (cancelledOrderId != null) {
-        session.removeAttribute("canceledOrderId"); // Show only once
-    }
+if(user==null){
+
+response.sendRedirect("user_login.jsp");
+return;
+
+}
+
+
+OrderDao orderDao=new OrderDao(DBConnect.getConn());
+
+List<Order> orders=orderDao.getOrdersByUserId(user.getId());
+
+
 %>
+
+
 
 <!DOCTYPE html>
 <html>
+
 <head>
-    <meta charset="UTF-8">
-    <title>Your Orders</title>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <style>
-        .progress-tracker {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .progress-tracker div {
-            flex: 1;
-            margin: 0 5px;
-            padding: 8px;
-            border-radius: 20px;
-            font-size: 14px;
-        }
-        .progress-tracker .bg-success {
-            background-color: #28a745 !important;
-        }
-        .progress-tracker .bg-primary {
-            background-color: #007bff !important;
-        }
-        .progress-tracker .bg-light {
-            background-color: #e9ecef !important;
-        }
-        .fw-bold { font-weight: bold; }
 
-        .cancel-btn {
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            cursor: pointer;
-            border-radius: 5px;
-        }
+<meta charset="UTF-8">
 
-        .cancel-msg {
-            color: red;
-            font-weight: bold;
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-        }
-    </style>
+<title>My Orders</title>
+
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+
+
+<style>
+
+
+body{
+
+background:#f5f7fb;
+
+}
+
+
+.container{
+
+margin-top:90px;
+
+}
+
+
+
+/* Order Card */
+
+
+.order-card{
+
+background:white;
+border:none;
+border-radius:18px;
+box-shadow:0 5px 20px rgba(0,0,0,0.08);
+overflow:hidden;
+
+}
+
+
+
+.order-header{
+
+background:#0d6efd;
+color:white;
+padding:15px;
+
+}
+
+
+
+.order-body{
+
+padding:25px;
+
+}
+
+
+
+.info{
+
+font-size:15px;
+line-height:2;
+
+}
+
+
+
+.total{
+
+font-size:22px;
+font-weight:bold;
+color:#198754;
+
+}
+
+
+
+/* Status Tracker */
+
+
+.tracker{
+
+display:flex;
+justify-content:space-between;
+margin-top:25px;
+
+}
+
+
+
+.step{
+
+flex:1;
+text-align:center;
+padding:10px 5px;
+margin:5px;
+border-radius:20px;
+font-size:13px;
+
+}
+
+
+.completed{
+
+background:#198754;
+color:white;
+
+}
+
+
+
+.active{
+
+background:#0d6efd;
+color:white;
+font-weight:bold;
+
+}
+
+
+
+.pending{
+
+background:#e9ecef;
+color:#6c757d;
+
+}
+
+
+
+/* Cancel */
+
+
+.cancel-btn{
+
+background:#dc3545;
+color:white;
+border:none;
+padding:8px 20px;
+border-radius:25px;
+
+}
+
+
+.cancel-btn:hover{
+
+background:#bb2d3b;
+
+}
+
+
+
+.cancel-text{
+
+color:#dc3545;
+font-weight:bold;
+font-size:18px;
+
+}
+
+
+
+</style>
+
+
 </head>
+
+
 <body>
+
 
 <%@ include file="pharmacy_navbar.jsp" %>
 
-<div class="container mt-5">
-    <h3>Your Orders</h3>
 
-    <% if (orders.isEmpty()) { %>
-        <div class="alert alert-info">You have no orders yet.</div>
-    <% } else {
-        for (Order o : orders) {
-            boolean isCancelled = "Cancelled".equalsIgnoreCase(o.getStatus());
-            boolean justCancelledNow = (cancelledOrderId != null && cancelledOrderId == o.getId());
-    %>
-        <div class="card mt-4" id="order-<%= o.getId() %>" style="position: relative;">
-            <div class="card-header">
-                <strong>Order Date:</strong> <%= o.getOrderDate() %>
-            </div>
-            <div class="card-body">
-                <p><strong>Items:</strong> <%= o.getItems() %></p>
-                <p><strong>Shipping Address:</strong> <%= o.getAddress() %></p>
-                <p><strong>Payment Method:</strong> <%= o.getPaymentMethod() %></p>
-                <p><strong>Total:</strong> ₹<%= o.getTotalAmount() %></p>
 
-                <% if (isCancelled || justCancelledNow) { %>
-                    <div class="cancel-msg">
-                        Order is cancelled.
-                    </div>
-                <% } else { %>
-                    <div class="mt-4">
-                        <div class="progress-tracker text-center">
-                            <%
-                                String[] steps = {"Pending", "Packaging", "Shipped", "Out for Delivery", "Delivered"};
-                                String status = o.getStatus();
-                                boolean reached = true;
-                                for (String step : steps) {
-                                    String stepClass = "";
-                                    if (step.equals(status)) {
-                                        stepClass = "bg-primary text-white fw-bold";
-                                        reached = false;
-                                    } else if (reached) {
-                                        stepClass = "bg-success text-white";
-                                    } else {
-                                        stepClass = "bg-light text-muted";
-                                    }
-                            %>
-                            <div class="<%= stepClass %>"><%= step %></div>
-                            <% } %>
-                        </div>
-                    </div>
+<div class="container">
 
-                    <% if (!"Delivered".equalsIgnoreCase(o.getStatus())) { %>
-                        <form action="cancelOrder" method="post">
-                            <input type="hidden" name="orderId" value="<%= o.getId() %>">
-                            <button type="submit" class="cancel-btn mt-3">Cancel Order</button>
-                        </form>
-                    <% } %>
-                <% } %>
-            </div>
-        </div>
-    <% } } %>
+
+<h2 class="mb-4 fw-bold">
+
+<i class="fa-solid fa-box"></i>
+My Orders
+
+</h2>
+
+
+
+<%
+
+if(orders==null || orders.isEmpty()){
+
+%>
+
+
+<div class="alert alert-info text-center">
+
+<i class="fa-solid fa-cart-shopping"></i>
+
+No orders found.
+
 </div>
 
+
+<%
+
+}else{
+
+
+for(Order o:orders){
+
+
+boolean cancelled="Cancelled".equalsIgnoreCase(o.getStatus());
+
+
+%>
+
+
+
+
+
+<div class="card order-card mb-4">
+
+
+
+<div class="order-header">
+
+<i class="fa-solid fa-calendar"></i>
+
+Order Date :
+
+<%=o.getOrderDate()%>
+
+
+</div>
+
+
+
+
+<div class="order-body">
+
+
+<div class="info">
+
+
+<p>
+
+<b>
+<i class="fa-solid fa-pills"></i>
+Items :
+</b>
+
+<%=o.getItems()%>
+
+</p>
+
+
+
+<p>
+
+<b>
+<i class="fa-solid fa-location-dot"></i>
+Address :
+</b>
+
+<%=o.getAddress()%>
+
+</p>
+
+
+
+
+<p>
+
+<b>
+<i class="fa-solid fa-credit-card"></i>
+Payment :
+</b>
+
+<%=o.getPaymentMethod()%>
+
+</p>
+
+
+
+
+<p class="total">
+
+Total :
+₹ <%=o.getTotalAmount()%>
+
+</p>
+
+
+
+</div>
+
+
+
+
+
+<%
+
+if(cancelled){
+
+%>
+
+
+<div class="cancel-text text-center mt-3">
+
+<i class="fa-solid fa-circle-xmark"></i>
+
+Order Cancelled
+
+</div>
+
+
+
+<%
+
+}else{
+
+
+String[] steps={
+"Pending",
+"Packaging",
+"Shipped",
+"Out for Delivery",
+"Delivered"
+};
+
+
+String status=o.getStatus();
+
+boolean reached=false;
+
+
+%>
+
+
+
+<div class="tracker">
+
+
+<%
+
+for(String step:steps){
+
+
+String css="pending";
+
+
+if(step.equals(status)){
+
+css="active";
+reached=true;
+
+}else if(!reached){
+
+css="completed";
+
+}
+
+
+%>
+
+
+<div class="step <%=css%>">
+
+<%=step%>
+
+</div>
+
+
+<%
+
+}
+
+%>
+
+
+</div>
+
+
+
+
+
+
+<%
+
+if(!"Delivered".equalsIgnoreCase(o.getStatus())){
+
+%>
+
+
+<form action="cancelOrder" method="post" class="mt-4">
+
+
+<input type="hidden"
+name="orderId"
+value="<%=o.getId()%>">
+
+
+<button class="cancel-btn">
+
+<i class="fa-solid fa-xmark"></i>
+
+Cancel Order
+
+</button>
+
+
+</form>
+
+
+
+<%
+
+}
+
+}
+
+
+%>
+
+
+
+</div>
+
+
+</div>
+
+
+
+<%
+
+}
+
+}
+
+%>
+
+
+
+</div>
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
 </body>
+
 </html>

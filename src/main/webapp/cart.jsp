@@ -1,183 +1,314 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, com.dao.CartDao, com.entity.Cart, com.db.DBConnect, com.entity.User" %>
-<%@ page import="jakarta.servlet.http.HttpSession" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+<%@ page import="java.util.*,com.dao.CartDao,com.entity.Cart,com.db.DBConnect,com.entity.User"%>
 
 <%
-    User user = (User) session.getAttribute("userObj");
-    int userId = (user != null) ? user.getId() : -1;
-    if (userId == -1) {
-        response.sendRedirect("user_login.jsp");
-        return;
-    }
+User user = (User) session.getAttribute("userObj");
+if (user == null) {
+    response.sendRedirect("user_login.jsp");
+    return;
+}
 
-    CartDao cartDao = new CartDao(DBConnect.getConn());
-    List<Cart> cartItems = cartDao.getCartByUserId(userId);
-    if (cartItems == null) {
-        cartItems = new ArrayList<>();
-    }
+CartDao cartDao = new CartDao(DBConnect.getConn());
+List<Cart> cartItems = cartDao.getCartByUserId(user.getId());
 
-    double grandTotal = 0;
+if(cartItems==null){
+    cartItems=new ArrayList<Cart>();
+}
+
+double grandTotal=0;
 %>
 
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Your Cart</title>
-<link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+<title>My Cart | MediSphere</title>
+
+<%@include file="component/allcss.jsp"%>
+
 <style>
-    body {
-        background-color: #f4f7fa;
-        font-family: Arial, sans-serif;
-    }
 
-    .container {
-        margin-top: 30px;
-        padding: 20px;
-        background-color: white;
-        border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
+body{
+    background:#f5f7fb;
+    font-family:'Segoe UI',sans-serif;
+}
 
-    .cart-header {
-        text-align: center;
-        font-size: 24px;
-        font-weight: bold;
-        margin-bottom: 20px;
-    }
+.cart-title{
+    color:#0d6efd;
+    font-size:32px;
+    font-weight:bold;
+}
 
-    .cart-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px;
-        border-bottom: 1px solid #e0e0e0;
-    }
+.cart-card{
+    background:#fff;
+    border-radius:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+    margin-bottom:20px;
+    padding:20px;
+}
 
-    .cart-item img {
-        width: 50px;
-        height: 50px;
-        object-fit: cover;
-        border-radius: 5px;
-    }
+.cart-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid #eee;
+    padding:15px 0;
+}
 
-    .cart-item-details {
-        flex: 1;
-        margin-left: 10px;
-    }
+.cart-item:last-child{
+    border:none;
+}
 
-    .cart-item-name {
-        font-size: 16px;
-        font-weight: bold;
-    }
+.cart-item img{
+    width:90px;
+    height:90px;
+    border-radius:10px;
+    object-fit:cover;
+}
 
-    .cart-item-price {
-        color: #888;
-        font-size: 14px;
-    }
+.item-details{
+    flex:1;
+    margin-left:20px;
+}
 
-    .cart-item-actions button {
-        font-size: 12px;
-        padding: 5px 10px;
-    }
+.item-details h5{
+    font-weight:bold;
+}
 
-    .grand-total {
-        text-align: right;
-        font-size: 18px;
-        font-weight: bold;
-        margin-top: 20px;
-    }
+.price{
+    color:#198754;
+    font-size:18px;
+    font-weight:bold;
+}
 
-    .btn-custom {
-        background-color: #007bff;
-        color: white;
-        border-radius: 4px;
-        padding: 8px 15px;
-    }
+.qty-box{
+    width:70px;
+}
 
-    .btn-custom:hover {
-        background-color: #0056b3;
-    }
+.summary-card{
+    background:#fff;
+    border-radius:15px;
+    padding:20px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+    position:sticky;
+    top:20px;
+}
 
-    .empty-cart-message {
-        text-align: center;
-        color: #888;
-        font-size: 16px;
-    }
+.checkout-btn{
+    width:100%;
+    border-radius:30px;
+    padding:12px;
+    font-size:18px;
+}
 
-    .text-center {
-        text-align: center;
-    }
+.empty-cart{
+    background:#fff;
+    padding:60px;
+    border-radius:15px;
+    text-align:center;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+
 </style>
+
 </head>
+
 <body>
 
-    <%@ include file="pharmacy_navbar.jsp" %>
+<%@include file="pharmacy_navbar.jsp"%>
 
-    <% 
-        String errorMessage = (String) session.getAttribute("errorMessage");
-        if (errorMessage != null) {
-    %>
-        <div class="alert alert-danger text-center">
-            <%= errorMessage %>
-        </div>
-    <%
-        session.removeAttribute("errorMessage");
-        }
-    %>
+<div class="container mt-5">
 
-    <div class="container">
-        <h3 class="cart-header">Your Cart</h3>
+<%
+String error=(String)session.getAttribute("errorMessage");
+if(error!=null){
+%>
 
-        <%
-            if (cartItems.isEmpty()) {
-        %>
-            <div class="empty-cart-message">Your cart is empty.</div>
-        <%
-            } else {
-        %>
+<div class="alert alert-danger text-center">
+<%=error%>
+</div>
 
-        <% 
-            for (Cart item : cartItems) {
-                double itemTotal = item.getPrice() * item.getQuantity();
-                grandTotal += itemTotal;
-        %>
-        <div class="cart-item">
-            <img src="medicines/<%= item.getPhoto() != null ? item.getPhoto() : "default.jpg" %>" alt="<%= item.getName() %>">
-            <div class="cart-item-details">
-                <div class="cart-item-name"><%= item.getName() %></div>
-                <div class="cart-item-price">₹<%= item.getPrice() %> each</div>
-            </div>
-            <div class="cart-item-actions">
-                <!-- Update Quantity Form -->
-                <form action="updateCart" method="post" style="display: inline-block;">
-                    <input type="hidden" name="cartId" value="<%= item.getId() %>">
-                    <input type="number" name="quantity" value="<%= item.getQuantity() %>" min="1" class="form-control form-control-sm" style="width: 50px; display: inline-block;">
-                    <button type="submit" class="btn btn-sm btn-success">Update</button>
-                </form>
-                <!-- Remove Item Form -->
-                <form action="removeFromCart" method="post" style="display: inline-block; margin-left: 10px;">
-                    <input type="hidden" name="cartId" value="<%= item.getId() %>">
-                    <button type="submit" class="btn btn-sm btn-danger">Remove</button>
-                </form>
-            </div>
-        </div>
-        <% 
-            }
-        %>
+<%
+session.removeAttribute("errorMessage");
+}
+%>
 
-        <div class="grand-total">
-            Grand Total: ₹<%= grandTotal %>
-        </div>
+<h2 class="cart-title mb-4">
+<i class="fa-solid fa-cart-shopping"></i>
+Your Shopping Cart
+</h2>
 
-        <div class="text-center mt-3">
-            <a href="checkout.jsp" class="btn-custom">Proceed to Checkout</a>
-        </div>
+<%
+if(cartItems.isEmpty()){
+%>
 
-        <%
-            }
-        %>
-    </div>
+<div class="empty-cart">
+<h3>Your Cart is Empty</h3>
+<p>Add medicines to continue shopping.</p>
+
+<a href="medicine.jsp" class="btn btn-primary">
+Continue Shopping
+</a>
+
+</div>
+
+<%
+}else{
+%>
+
+<div class="row">
+
+<div class="col-md-8">
+
+<div class="cart-card">
+
+<%
+for(Cart item:cartItems){
+
+double total=item.getPrice()*item.getQuantity();
+grandTotal+=total;
+%>
+
+<div class="cart-item">
+
+<img src="medicines/<%=item.getPhoto()==null?"default.jpg":item.getPhoto()%>">
+
+<div class="item-details">
+
+<h5><%=item.getName()%></h5>
+
+<p class="text-muted">
+Price :
+<span class="price">
+₹<%=item.getPrice()%>
+</span>
+</p>
+<div class="d-flex align-items-center">
+
+<form action="updateCart" method="post" class="mr-2">
+
+    <input type="hidden" name="cartId" value="<%=item.getId()%>">
+
+    <input type="number"
+           name="quantity"
+           value="<%=item.getQuantity()%>"
+           min="1"
+           class="form-control qty-box mb-2">
+
+    <button class="btn btn-success btn-sm">
+        <i class="fa-solid fa-rotate"></i> Update
+    </button>
+
+</form>
+
+<form action="removeFromCart" method="post">
+
+    <input type="hidden" name="cartId" value="<%=item.getId()%>">
+
+    <button class="btn btn-danger btn-sm">
+        <i class="fa-solid fa-trash"></i> Remove
+    </button>
+
+</form>
+
+</div>
+
+</div>
+
+<div>
+
+<h5 class="price">
+₹<%=total%>
+</h5>
+
+</div>
+
+</div>
+
+<%
+}
+%>
+
+</div>
+
+</div>
+
+<div class="col-md-4">
+
+<div class="summary-card">
+
+<h3 class="text-center text-primary">
+Order Summary
+</h3>
+
+<hr>
+
+<div class="d-flex justify-content-between">
+
+<span>Items Total</span>
+
+<span>
+₹<%=grandTotal%>
+</span>
+
+</div>
+
+<div class="d-flex justify-content-between mt-2">
+
+<span>Delivery</span>
+
+<span class="text-success">
+FREE
+</span>
+
+</div>
+
+<hr>
+
+<div class="d-flex justify-content-between">
+
+<h4>Total</h4>
+
+<h4 class="text-primary">
+₹<%=grandTotal%>
+</h4>
+
+</div>
+
+<a href="checkout.jsp"
+class="btn btn-primary checkout-btn mt-4">
+
+<i class="fa-solid fa-credit-card"></i>
+
+Proceed to Checkout
+
+</a>
+
+<a href="medicine.jsp"
+class="btn btn-outline-secondary checkout-btn mt-3">
+
+<i class="fa-solid fa-arrow-left"></i>
+
+Continue Shopping
+
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+<%
+}
+%>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>
